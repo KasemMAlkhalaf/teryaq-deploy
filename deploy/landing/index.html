@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منظومة ترياق</title>
+<meta name="description" content="ترياق خرائط، ترياق ماركت وترياق بنك: نسخ تجريبية للعرض ببيانات وهمية.">
+<link rel="icon" href="mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #0F4C42; --teal: #107262; --emerald: #1A9C7E; --leaf: #8CC152; --mint: #E7F3EE;
+    --bg: #F4F7F5; --surface: #FFFFFF; --ink: #0F1F1B; --muted: #5F6F6A; --border: #E2E9E5;
+    --warn: #B4630A; --warn-bg: #FDF3E1;
+    --maps: #1E6FD9; --market: #E08A1E; --bank: #107262;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0C1714; --surface: #13211D; --ink: #E8F0EC; --muted: #9DB0A9; --border: #23352F; --mint: #17302A;
+      --warn-bg: #2E2210; --warn: #E9A54B;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Cairo, system-ui, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.7; }
+  a { color: inherit; }
+  .notice { background: var(--warn-bg); color: var(--warn); text-align: center; font-weight: 700; font-size: 13px; padding: 6px 16px; }
+  header { background: linear-gradient(135deg, var(--forest), var(--teal) 62%, var(--emerald)); color: #fff; position: relative; overflow: hidden; }
+  header .wrap { padding: 56px 16px 88px; text-align: center; position: relative; }
+  header .mark { width: 84px; height: 84px; background: #fff; border-radius: 26px; display: grid; place-items: center; margin: 0 auto 18px; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
+  header .mark img { height: 58px; }
+  header .water { position: absolute; inset-inline-end: -60px; top: -30px; height: 320px; opacity: .07; }
+  h1 { margin: 0; font-size: clamp(28px, 6vw, 42px); font-weight: 800; }
+  header p { margin: 6px auto 0; max-width: 620px; color: rgba(255,255,255,.82); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: -56px; position: relative; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 22px; box-shadow: 0 8px 24px rgba(15,76,66,.08); display: flex; flex-direction: column; }
+  .card .top { display: flex; align-items: center; gap: 12px; }
+  .chip { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff; font-size: 22px; flex: none; }
+  .card h2 { margin: 0; font-size: 20px; font-weight: 800; }
+  .card .sub { color: var(--muted); font-size: 13px; margin: 0; }
+  .card > p { color: var(--muted); font-size: 14.5px; margin: 14px 0 12px; }
+  .links { display: grid; gap: 8px; margin-bottom: 14px; }
+  .links a { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-decoration: none; padding: 10px 14px; border: 1px solid var(--border); border-radius: 14px; font-weight: 700; font-size: 14.5px; }
+  .links a:hover { border-color: var(--teal); background: var(--mint); }
+  .links a span { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  .links a.primary { background: var(--forest); color: #fff; border-color: var(--forest); }
+  .links a.primary span { color: rgba(255,255,255,.75); }
+  details { margin-top: auto; background: var(--bg); border-radius: 14px; padding: 10px 14px; font-size: 13.5px; }
+  summary { cursor: pointer; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  td { padding: 4px 0; border-top: 1px solid var(--border); vertical-align: top; }
+  td:last-child { text-align: left; direction: ltr; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  section.about { margin: 40px auto 0; }
+  section.about h3 { font-size: 18px; margin: 0 0 8px; }
+  .stack { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stack span { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 3px 12px; font-size: 13px; font-weight: 600; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 40px 16px; }
+</style>
+</head>
+<body>
+<div class="notice">نسخ تجريبية للعرض · كل البيانات وهمية وتُمسح يومياً · لا تُدخل معلومات حقيقية</div>
+<header>
+  <img class="water" src="mark_white.png" alt="">
+  <div class="wrap">
+    <div class="mark"><img src="mark.png" alt="شعار ترياق"></div>
+    <h1>منظومة ترياق</h1>
+    <p>ثلاث منصّات مترابطة: خرائط وتكسي ومواصلات، سوق إلكتروني متعدد البائعين، ومحفظة رقمية يدفع فيها الاثنان.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <article class="card">
+      <div class="top"><div class="chip" style="background:var(--maps)">🗺</div><div><h2>ترياق خرائط</h2><p class="sub">خرائط · تكسي · مواصلات عامة</p></div></div>
+      <p>خريطة سوريا مع البحث والاتجاهات، طلب تكسي وتتبّعه، وخطوط الباصات مع أوقات الوصول الحيّة وتخطيط الرحلة. الدفع نقداً أو من محفظة ترياق بنك.</p>
+      <div class="links">
+        <a class="primary" data-sub="maps" href="#">التطبيق <span>maps</span></a>
+        <a data-sub="maps-api" data-path="/admin" href="#">لوحة الإدارة <span>Filament</span></a>
+      </div>
+      <details><summary>حسابات التجربة</summary>
+        <table>
+          <tr><td>راكب</td><td>0999900006 · secret123</td></tr>
+          <tr><td>سائق مقبول</td><td>0999900001 · secret123</td></tr>
+          <tr><td>لوحة الإدارة</td><td>0999900000 · admin1234</td></tr>
+        </table>
+      </details>
+    </article>
+
+    <article class="card">
+      <div class="top"><div class="chip" style="background:var(--market)">🛒</div><div><h2>ترياق ماركت</h2><p class="sub">سوق متعدد البائعين</p></div></div>
+      <p>تطبيق للزبائن مع البحث والسلة والطلبات، لوحة للبائعين (منتجات، مخزون، طلبات، تقارير) ولوحة إدارة للمنصّة. الدفع عند الاستلام أو بمحفظة ترياق بنك.</p>
+      <div class="links">
+        <a class="primary" data-sub="market" href="#">التطبيق <span>market</span></a>
+        <a data-sub="seller" href="#">لوحة البائع <span>seller</span></a>
+        <a data-sub="market-admin" href="#">لوحة الإدارة <span>admin</span></a>
+      </div>
+      <details><summary>حسابات التجربة (كلمة السر Demo12345)</summary>
+        <table>
+          <tr><td>زبون</td><td>0999000021</td></tr>
+          <tr><td>صاحب متجر</td><td>0999000011</td></tr>
+          <tr><td>مدير المنصّة</td><td>0999000001</td></tr>
+        </table>
+      </details>
+    </article>
+
+    <article class="card">
+      <div class="top"><div class="chip" style="background:var(--bank)">💳</div><div><h2>ترياق بنك</h2><p class="sub">محفظة رقمية ومدفوعات</p></div></div>
+      <p>تحويلات بالرقم السري، دفع بـ QR، سحب نقدي عند الوكلاء، فواتير وبطاقات افتراضية، فوق دفتر قيود مزدوج. ولوحة للموظفين: التوثيق والامتثال والتجار والدفتر.</p>
+      <div class="links">
+        <a class="primary" data-sub="bank" href="#">التطبيق <span>bank</span></a>
+        <a data-sub="staff" href="#">لوحة الموظفين <span>staff</span></a>
+      </div>
+      <details><summary>حسابات التجربة (كلمة السر Demo12345)</summary>
+        <table>
+          <tr><td>عميل (رقم العمليات 246810)</td><td>0999000011</td></tr>
+          <tr><td>عميلة</td><td>0999000012</td></tr>
+          <tr><td>مدير (لوحة الموظفين)</td><td>0999000001</td></tr>
+          <tr><td>امتثال</td><td>0999000002</td></tr>
+        </table>
+        <p style="margin:8px 0 0;color:var(--muted)">رمز التحقق يظهر تلقائياً على الشاشة في هذه النسخة التجريبية.</p>
+      </details>
+    </article>
+  </div>
+
+  <section class="about">
+    <h3>التقنيات</h3>
+    <div class="stack">
+      <span>Flutter</span><span>Laravel 13</span><span>PHP 8.4</span><span>PostgreSQL 17</span><span>Redis</span>
+      <span>Next.js 16</span><span>TypeScript</span><span>Meilisearch</span><span>Filament</span><span>Docker</span><span>Caddy</span>
+    </div>
+  </section>
+</main>
+
+<footer>ترياق · كل ما تحتاجه في مكان واحد · نسخة عرض، ليست خدمة حقيقية</footer>
+
+<script>
+  // Links point at the subdomains of whatever domain serves this page.
+  var base = location.hostname.replace(/^(www|teryaq)\./, '');
+  document.querySelectorAll('a[data-sub]').forEach(function (a) {
+    a.href = location.protocol + '//' + a.dataset.sub + '.' + base + (a.dataset.path || '/');
+  });
+</script>
+</body>
+</html>

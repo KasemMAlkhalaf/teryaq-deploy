@@ -1,0 +1,315 @@
+# Teryaq public demo: every project on one server, behind one Caddy.
+#   cd deploy && ./scripts/init-env.sh your-domain.com you@email.com   (once)
+#   docker compose up -d --build
+# Settings and secrets: deploy/.env (made by init-env.sh, never committed).
+# Only Caddy publishes ports; everything else talks on the internal network.
+name: teryaq-demo
+
+x-laravel: &laravel
+  restart: unless-stopped
+  build: &laravel-build
+    context: ..
+    dockerfile: deploy/docker/laravel.Dockerfile
+  logging: &logging
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+x-pg-health: &pg-health
+  interval: 5s
+  timeout: 3s
+  retries: 30
+
+services:
+  # ---------------------------------------------------------------- front door
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/docker/web.Dockerfile
+      args:
+        DOMAIN: ${DOMAIN}
+    image: teryaq/web
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      # Mounted so the routes and the static pages can change without
+      # rebuilding the Flutter apps: edit, upload, restart web.
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./landing:/srv/landing:ro
+      - ./portfolio:/srv/portfolio:ro
+    logging: *logging
+
+  # ---------------------------------------------------------- Teryaq Maps API
+  maps-api: &maps
+    <<: *laravel
+    build:
+      <<: *laravel-build
+      args: { APP_DIR: teryaq_api }
+    image: teryaq/maps-api
+    environment: &maps-env
+      ROLE: web
+      APP_NAME: Teryaq
+      APP_KEY: ${MAPS_APP_KEY}
+      APP_URL: https://maps-api.${DOMAIN}
+      APP_TIMEZONE: Asia/Damascus
+      TRUSTED_PROXIES: "*"
+      DB_CONNECTION: pgsql
+      DB_HOST: maps-db
+      DB_PORT: 5432
+      DB_DATABASE: teryaq
+      DB_USERNAME: teryaq
+      DB_PASSWORD: ${MAPS_DB_PASSWORD}
+      CACHE_STORE: database
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
+      QUEUE_CONNECTION: database
+      TERYAQ_BANK_URL: http://bank-api
+      TERYAQ_BANK_API_KEY: ${TAXI_BANK_KEY}
+      TERYAQ_BANK_WEBHOOK_SECRET: ${TAXI_BANK_WEBHOOK_SECRET}
+      DEMO_SEED_CMD: php artisan teryaq:demo && php artisan teryaq:transit-demo
+    volumes: [maps_storage:/app/storage/app]
+    depends_on:
+      maps-db: { condition: service_healthy }
+
+  maps-worker:
+    <<: *maps
+    environment:
+      <<: *maps-env
+      ROLE: worker
+    # The scheduler, plus the demo buses moving on the map.
+    command: ["sh", "-c", "php artisan teryaq:transit-simulate & php artisan schedule:work"]
+    healthcheck: { disable: true }
+
+  maps-db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: teryaq
+      POSTGRES_USER: teryaq
+      POSTGRES_PASSWORD: ${MAPS_DB_PASSWORD}
+    volumes: [maps_pg:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U teryaq -d teryaq"], <<: *pg-health }
+    logging: *logging
+
+  # ------------------------------------------------------------ Teryaq Market
+  market-api: &market
+    <<: *laravel
+    build:
+      <<: *laravel-build
+      args: { APP_DIR: teryaq-market/backend }
+    image: teryaq/market-api
+    environment: &market-env
+      ROLE: web
+      APP_NAME: "Teryaq Market"
+      APP_KEY: ${MARKET_APP_KEY}
+      APP_URL: https://market-api.${DOMAIN}
+      APP_TIMEZONE: Asia/Damascus
+      TRUSTED_PROXIES: "*"
+      DB_CONNECTION: pgsql
+      DB_HOST: market-db
+      DB_PORT: 5432
+      DB_DATABASE: teryaq_market
+      DB_USERNAME: teryaq_market
+      DB_PASSWORD: ${MARKET_DB_PASSWORD}
+      REDIS_HOST: market-redis
+      CACHE_STORE: redis
+      CACHE_PREFIX: market_
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      MEILISEARCH_HOST: http://market-search:7700
+      MEILISEARCH_KEY: ${MEILI_MASTER_KEY}
+      MEILISEARCH_PREFIX: market_
+      AWS_ACCESS_KEY_ID: ${MARKET_S3_KEY}
+      AWS_SECRET_ACCESS_KEY: ${MARKET_S3_SECRET}
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ENDPOINT: http://market-storage:8333
+      AWS_URL: https://files.${DOMAIN}/market-public
+      AWS_USE_PATH_STYLE_ENDPOINT: "true"
+      MEDIA_BUCKET: market-public
+      PRIVATE_BUCKET: market-private
+      MARKET_CURRENCY: SYP
+      SMS_DRIVER: log
+      CORS_ALLOWED_ORIGINS: https://market.${DOMAIN},https://seller.${DOMAIN},https://market-admin.${DOMAIN}
+      MARKET_PAYMENT_METHODS: cod,teryaq_pay
+      TERYAQ_BANK_URL: http://bank-api
+      TERYAQ_BANK_API_KEY: ${MARKET_BANK_KEY}
+      TERYAQ_BANK_WEBHOOK_SECRET: ${MARKET_BANK_WEBHOOK_SECRET}
+      DEMO_SEED_CMD: php artisan db:seed --force
+    depends_on:
+      market-db: { condition: service_healthy }
+      market-redis: { condition: service_healthy }
+      market-storage-setup: { condition: service_completed_successfully }
+      market-search: { condition: service_started }
+
+  market-worker:
+    <<: *market
+    environment:
+      <<: *market-env
+      ROLE: worker
+    command: ["sh", "-c", "php artisan queue:work --tries=3 --sleep=2 & php artisan schedule:work"]
+    healthcheck: { disable: true }
+
+  market-db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: teryaq_market
+      POSTGRES_USER: teryaq_market
+      POSTGRES_PASSWORD: ${MARKET_DB_PASSWORD}
+    volumes: [market_pg:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U teryaq_market -d teryaq_market"], <<: *pg-health }
+    logging: *logging
+
+  market-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
+    logging: *logging
+
+  market-search:
+    image: getmeili/meilisearch:v1.12
+    restart: unless-stopped
+    environment:
+      MEILI_ENV: production
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
+      MEILI_NO_ANALYTICS: "true"
+    volumes: [market_meili:/meili_data]
+    logging: *logging
+
+  market-storage:
+    image: chrislusf/seaweedfs:3.80
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.port=8333", "-s3.config=/etc/seaweedfs/s3.json", "-volume.max=0", "-master.volumeSizeLimitMB=64"]
+    volumes:
+      - market_files:/data
+      - ./seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9333/cluster/status >/dev/null && wget -qO- http://127.0.0.1:8333/status >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  market-storage-setup:
+    image: chrislusf/seaweedfs:3.80
+    depends_on:
+      market-storage: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c", "printf 's3.bucket.create -name market-public\ns3.bucket.create -name market-private\n' | weed shell -master=market-storage:9333 -filer=market-storage:8888"]
+    restart: "no"
+
+  # One image for the seller and admin dashboards. (The storefront is still
+  # a Phase 1 skeleton; market.<domain> serves the market app instead.)
+  market-seller: &market-web
+    build:
+      context: ..
+      dockerfile: deploy/docker/market-web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: https://market-api.${DOMAIN}/api/v1
+    image: teryaq/market-web
+    restart: unless-stopped
+    environment:
+      API_URL: http://market-api/api/v1
+    command: ["npm", "run", "start", "-w", "@teryaq/seller-dashboard"]
+    depends_on: [market-api]
+    logging: *logging
+
+  market-admin:
+    <<: *market-web
+    command: ["npm", "run", "start", "-w", "@teryaq/admin-dashboard"]
+
+  # -------------------------------------------------------------- Teryaq Bank
+  bank-api: &bank
+    <<: *laravel
+    build:
+      <<: *laravel-build
+      args: { APP_DIR: teryaq-bank/backend }
+    image: teryaq/bank-api
+    environment: &bank-env
+      ROLE: web
+      APP_NAME: "Teryaq Bank"
+      APP_KEY: ${BANK_APP_KEY}
+      APP_URL: https://bank-api.${DOMAIN}
+      APP_TIMEZONE: Asia/Damascus
+      TRUSTED_PROXIES: "*"
+      DB_CONNECTION: pgsql
+      DB_HOST: bank-db
+      DB_PORT: 5432
+      DB_DATABASE: teryaq_bank
+      DB_USERNAME: teryaq_bank
+      DB_PASSWORD: ${BANK_DB_PASSWORD}
+      REDIS_HOST: bank-redis
+      CACHE_STORE: redis
+      CACHE_PREFIX: bank_
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      BANK_CURRENCY: SYP
+      SMS_DRIVER: log
+      CORS_ALLOWED_ORIGINS: https://bank.${DOMAIN},https://staff.${DOMAIN}
+      # Webhooks to the market and the taxi stay inside the Docker network.
+      BANK_WEBHOOKS_ALLOW_HTTP: "true"
+      BILLER_DRIVER: fake
+      CARD_ISSUER_DRIVER: fake
+      CARD_ISSUER_WEBHOOK_SECRET: ${CARD_ISSUER_WEBHOOK_SECRET}
+      BANK_DEMO_MARKET_KEY: ${MARKET_BANK_KEY}
+      BANK_DEMO_MARKET_WEBHOOK_SECRET: ${MARKET_BANK_WEBHOOK_SECRET}
+      BANK_DEMO_MARKET_WEBHOOK_URL: http://market-api/api/v1/payments/teryaq-bank/webhook
+      BANK_DEMO_TAXI_KEY: ${TAXI_BANK_KEY}
+      BANK_DEMO_TAXI_WEBHOOK_SECRET: ${TAXI_BANK_WEBHOOK_SECRET}
+      BANK_DEMO_TAXI_WEBHOOK_URL: http://maps-api/api/payments/teryaq-bank/webhook
+      DEMO_SEED_CMD: php artisan db:seed --force
+    # KYC pictures live on the private local disk.
+    volumes: [bank_storage:/app/storage/app]
+    depends_on:
+      bank-db: { condition: service_healthy }
+      bank-redis: { condition: service_healthy }
+
+  bank-worker:
+    <<: *bank
+    environment:
+      <<: *bank-env
+      ROLE: worker
+    command: ["sh", "-c", "php artisan queue:work --tries=3 --sleep=2 & php artisan schedule:work"]
+    healthcheck: { disable: true }
+
+  bank-db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: teryaq_bank
+      POSTGRES_USER: teryaq_bank
+      POSTGRES_PASSWORD: ${BANK_DB_PASSWORD}
+    volumes: [bank_pg:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U teryaq_bank -d teryaq_bank"], <<: *pg-health }
+    logging: *logging
+
+  bank-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 20 }
+    logging: *logging
+
+  bank-staff:
+    build:
+      context: ..
+      dockerfile: deploy/docker/bank-staff.Dockerfile
+    image: teryaq/bank-staff
+    restart: unless-stopped
+    environment:
+      API_URL: http://bank-api/api/v1
+    depends_on: [bank-api]
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
+  maps_pg:
+  maps_storage:
+  market_pg:
+  market_meili:
+  market_files:
+  bank_pg:
+  bank_storage:

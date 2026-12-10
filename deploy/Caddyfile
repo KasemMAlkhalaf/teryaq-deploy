@@ -1,0 +1,98 @@
+# Every Teryaq subdomain. Caddy gets and renews the HTTPS certificates itself.
+# DOMAIN and ACME_EMAIL come from deploy/.env.
+{
+	email {$ACME_EMAIL}
+}
+
+(common) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# A static site (landing page or a Flutter web build).
+(static) {
+	import common
+	try_files {path} /index.html
+	file_server
+	@html path / /index.html
+	header @html Cache-Control "no-cache"
+}
+
+# ---------- Kasem's portfolio (main domain)
+{$DOMAIN}, www.{$DOMAIN} {
+	root * /srv/portfolio
+	import static
+}
+
+# ---------- Teryaq home page: every project and the demo accounts
+teryaq.{$DOMAIN} {
+	root * /srv/landing
+	import static
+}
+
+# ---------- Teryaq Maps (ترياق خرائط)
+maps.{$DOMAIN} {
+	root * /srv/maps
+	import static
+}
+maps-api.{$DOMAIN} {
+	import common
+	reverse_proxy maps-api:80
+}
+
+# ---------- Teryaq Market (ترياق ماركت)
+# The market app (Flutter web). The Next.js storefront is still a Phase 1
+# skeleton, so it isn't deployed.
+market.{$DOMAIN} {
+	root * /srv/market
+	import static
+}
+seller.{$DOMAIN} {
+	import common
+	reverse_proxy market-seller:3001
+}
+market-admin.{$DOMAIN} {
+	import common
+	reverse_proxy market-admin:3002
+}
+market-api.{$DOMAIN} {
+	import common
+	reverse_proxy market-api:80
+}
+# Product pictures only: read-only access to the public bucket.
+files.{$DOMAIN} {
+	import common
+	@public {
+		method GET HEAD
+		path /market-public/*
+	}
+	handle @public {
+		reverse_proxy market-storage:8333
+	}
+	respond 404
+}
+
+# ---------- Teryaq Bank (ترياق بنك)
+bank.{$DOMAIN} {
+	root * /srv/bank
+	import static
+}
+bank-api.{$DOMAIN} {
+	import common
+	reverse_proxy bank-api:80
+}
+staff.{$DOMAIN} {
+	import common
+	reverse_proxy bank-staff:3010
+}
+
+# ---------- Gym Pro (separate project: /opt/gym, joins this network)
+gym.{$DOMAIN} {
+	import common
+	reverse_proxy gym:8000
+}
