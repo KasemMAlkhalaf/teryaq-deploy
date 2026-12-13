@@ -48,6 +48,8 @@ MARKET_BANK_KEY=tbk_$(rand 8).$(rand 20)
 MARKET_BANK_WEBHOOK_SECRET=whsec_$(rand 16)
 TAXI_BANK_KEY=tbk_$(rand 8).$(rand 20)
 TAXI_BANK_WEBHOOK_SECRET=whsec_$(rand 16)
+KASHO_BANK_KEY=tbk_$(rand 8).$(rand 20)
+KASHO_BANK_WEBHOOK_SECRET=whsec_$(rand 16)
 EOF
 
 cat > seaweedfs-s3.json <<EOF

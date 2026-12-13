@@ -96,3 +96,9 @@ gym.{$DOMAIN} {
 	import common
 	reverse_proxy gym:8000
 }
+
+# ---------- Kasho POS (separate project: /opt/kasho, joins this network)
+kasho.{$DOMAIN} {
+	import common
+	reverse_proxy kasho:8000
+}

@@ -260,6 +260,9 @@ services:
       BANK_DEMO_TAXI_KEY: ${TAXI_BANK_KEY}
       BANK_DEMO_TAXI_WEBHOOK_SECRET: ${TAXI_BANK_WEBHOOK_SECRET}
       BANK_DEMO_TAXI_WEBHOOK_URL: http://maps-api/api/payments/teryaq-bank/webhook
+      BANK_DEMO_KASHO_KEY: ${KASHO_BANK_KEY:-}
+      BANK_DEMO_KASHO_WEBHOOK_SECRET: ${KASHO_BANK_WEBHOOK_SECRET:-}
+      BANK_DEMO_KASHO_WEBHOOK_URL: http://kasho:8000/api/online/teryaq/webhook/1
       DEMO_SEED_CMD: php artisan db:seed --force
     # KYC pictures live on the private local disk.
     volumes: [bank_storage:/app/storage/app]
