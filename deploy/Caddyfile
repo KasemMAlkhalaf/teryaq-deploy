@@ -102,3 +102,9 @@ kasho.{$DOMAIN} {
 	import common
 	reverse_proxy kasho:8000
 }
+
+# ---------- Teryaq Jobs (separate project: /opt/jobs, joins this network)
+jobs.{$DOMAIN} {
+	import common
+	reverse_proxy jobs:8000
+}

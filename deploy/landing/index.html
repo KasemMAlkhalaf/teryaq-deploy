@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>منظومة ترياق</title>
-<meta name="description" content="ترياق خرائط، ترياق ماركت وترياق بنك: نسخ تجريبية للعرض ببيانات وهمية.">
+<meta name="description" content="ترياق خرائط، ترياق ماركت، ترياق بنك وترياق جوب: نسخ تجريبية للعرض ببيانات وهمية.">
 <link rel="icon" href="mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,7 +14,7 @@
     --forest: #0F4C42; --teal: #107262; --emerald: #1A9C7E; --leaf: #8CC152; --mint: #E7F3EE;
     --bg: #F4F7F5; --surface: #FFFFFF; --ink: #0F1F1B; --muted: #5F6F6A; --border: #E2E9E5;
     --warn: #B4630A; --warn-bg: #FDF3E1;
-    --maps: #1E6FD9; --market: #E08A1E; --bank: #107262;
+    --maps: #1E6FD9; --market: #E08A1E; --bank: #107262; --jobs: #6D4BC3;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -34,7 +34,7 @@
   h1 { margin: 0; font-size: clamp(28px, 6vw, 42px); font-weight: 800; }
   header p { margin: 6px auto 0; max-width: 620px; color: rgba(255,255,255,.82); }
   .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: -56px; position: relative; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; margin-top: -56px; position: relative; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 22px; box-shadow: 0 8px 24px rgba(15,76,66,.08); display: flex; flex-direction: column; }
   .card .top { display: flex; align-items: center; gap: 12px; }
   .chip { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff; font-size: 22px; flex: none; }
@@ -66,7 +66,7 @@
   <div class="wrap">
     <div class="mark"><img src="mark.png" alt="شعار ترياق"></div>
     <h1>منظومة ترياق</h1>
-    <p>ثلاث منصّات مترابطة: خرائط وتكسي ومواصلات، سوق إلكتروني متعدد البائعين، ومحفظة رقمية يدفع فيها الاثنان.</p>
+    <p>أربع منصّات مترابطة: خرائط وتكسي ومواصلات، سوق إلكتروني متعدد البائعين، توظيف وحرفيون وعمل حر، ومحفظة رقمية يدفع فيها الجميع.</p>
   </div>
 </header>
 
@@ -122,12 +122,30 @@
         <p style="margin:8px 0 0;color:var(--muted)">رمز التحقق يظهر تلقائياً على الشاشة في هذه النسخة التجريبية.</p>
       </details>
     </article>
+    <article class="card">
+      <div class="top"><div class="chip" style="background:var(--jobs)">💼</div><div><h2>ترياق جوب</h2><p class="sub">وظائف · حرفيون · عمل حر</p></div></div>
+      <p>الشركات تنشر الوظائف وتتابع المتقدمين حتى التوظيف، الحرفيون القريبون على الخريطة مع عروض أسعار وتقييمات، ومشاريع عمل حر يُدفع كل مرحلة منها بضمان ترياق بنك. مع لوحة للشركات ولوحة لفريق المنصّة.</p>
+      <div class="links">
+        <a class="primary" data-sub="jobs" href="#">التطبيق <span>jobs</span></a>
+        <a data-sub="jobs" data-path="/dash/login" href="#">لوحة الشركات وفريق ترياق <span>dash</span></a>
+      </div>
+      <details><summary>حسابات التجربة (كلمة السر Demo12345)</summary>
+        <table>
+          <tr><td>باحث عن عمل</td><td>0999000002</td></tr>
+          <tr><td>مستقلة (مطوّرة Flutter)</td><td>0999000003</td></tr>
+          <tr><td>حرفي (سبّاك)</td><td>0999000004</td></tr>
+          <tr><td>صاحب شركة (اللوحة)</td><td>0999000007</td></tr>
+          <tr><td>فريق ترياق (اللوحة)</td><td>0999000001</td></tr>
+        </table>
+        <p style="margin:8px 0 0;color:var(--muted)">الدفع بضمان ترياق بنك محاكى في هذه النسخة التجريبية.</p>
+      </details>
+    </article>
   </div>
 
   <section class="about">
     <h3>التقنيات</h3>
     <div class="stack">
-      <span>Flutter</span><span>Laravel 13</span><span>PHP 8.4</span><span>PostgreSQL 17</span><span>Redis</span>
+      <span>Flutter</span><span>Laravel 13</span><span>Django</span><span>Python</span><span>PHP 8.4</span><span>PostgreSQL 17</span><span>Redis</span>
       <span>Next.js 16</span><span>TypeScript</span><span>Meilisearch</span><span>Filament</span><span>Docker</span><span>Caddy</span>
     </div>
   </section>
