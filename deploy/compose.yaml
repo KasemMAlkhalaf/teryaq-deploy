@@ -96,11 +96,12 @@ services:
     logging: *logging
 
   # ------------------------------------------------------------ Teryaq Market
+  # Django since 2026-12-21 (teryaq-market/backend-django); same API, same database.
   market-api: &market
-    <<: *laravel
+    restart: unless-stopped
+    logging: *logging
     build:
-      <<: *laravel-build
-      args: { APP_DIR: teryaq-market/backend }
+      context: ../teryaq-market/backend-django
     image: teryaq/market-api
     environment: &market-env
       ROLE: web
@@ -138,7 +139,12 @@ services:
       TERYAQ_BANK_URL: http://bank-api
       TERYAQ_BANK_API_KEY: ${MARKET_BANK_KEY}
       TERYAQ_BANK_WEBHOOK_SECRET: ${MARKET_BANK_WEBHOOK_SECRET}
-      DEMO_SEED_CMD: php artisan db:seed --force
+      DEMO_SEED_CMD: python manage.py seed_market
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/up', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
     depends_on:
       market-db: { condition: service_healthy }
       market-redis: { condition: service_healthy }
@@ -150,7 +156,7 @@ services:
     environment:
       <<: *market-env
       ROLE: worker
-    command: ["sh", "-c", "php artisan queue:work --tries=3 --sleep=2 & php artisan schedule:work"]
+    command: ["python", "manage.py", "scheduler"]
     healthcheck: { disable: true }
 
   market-db:
