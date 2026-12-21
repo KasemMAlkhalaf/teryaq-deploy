@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 dc() { docker compose "$@"; }
 
 echo "$(date) reset: bank"
-dc exec -T bank-api sh -c 'php artisan migrate:fresh --force && php artisan db:seed --force'
+dc exec -T bank-api python manage.py demo_reset
 
 echo "$(date) reset: market"
 dc exec -T market-api sh -c 'php artisan migrate:fresh --force && php artisan db:seed --force'

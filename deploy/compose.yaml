@@ -222,11 +222,12 @@ services:
     command: ["npm", "run", "start", "-w", "@teryaq/admin-dashboard"]
 
   # -------------------------------------------------------------- Teryaq Bank
+  # Django since 2026-12-21 (teryaq-bank/backend-django); same API, same database.
   bank-api: &bank
-    <<: *laravel
+    restart: unless-stopped
+    logging: *logging
     build:
-      <<: *laravel-build
-      args: { APP_DIR: teryaq-bank/backend }
+      context: ../teryaq-bank/backend-django
     image: teryaq/bank-api
     environment: &bank-env
       ROLE: web
@@ -266,7 +267,12 @@ services:
       BANK_DEMO_GYM_KEY: ${GYM_BANK_KEY:-}
       BANK_DEMO_GYM_WEBHOOK_SECRET: ${GYM_BANK_WEBHOOK_SECRET:-}
       BANK_DEMO_GYM_WEBHOOK_URL: http://gym:8000/api/teryaq/webhook/
-      DEMO_SEED_CMD: php artisan db:seed --force
+      DEMO_SEED_CMD: python manage.py seed_bank
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/up', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
     # KYC pictures live on the private local disk.
     volumes: [bank_storage:/app/storage/app]
     depends_on:
@@ -278,7 +284,7 @@ services:
     environment:
       <<: *bank-env
       ROLE: worker
-    command: ["sh", "-c", "php artisan queue:work --tries=3 --sleep=2 & php artisan schedule:work"]
+    command: ["python", "manage.py", "scheduler"]
     healthcheck: { disable: true }
 
   bank-db:
