@@ -22,6 +22,7 @@ services:
       dockerfile: deploy/docker/web.Dockerfile
       args:
         DOMAIN: ${DOMAIN}
+        MAPTILER_KEY: ${MAPTILER_KEY:-}
     image: teryaq/web
     restart: unless-stopped
     ports: ["80:80", "443:443", "443:443/udp"]

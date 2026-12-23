@@ -13,6 +13,8 @@ ENV PATH="/flutter/bin:${PATH}" FLUTTER_SUPPRESS_ANALYTICS=true
 RUN flutter config --no-analytics --enable-web && flutter precache --web
 
 ARG DOMAIN
+# Optional: sharp MapTiler street map in Teryaq Maps (empty = OpenStreetMap tiles).
+ARG MAPTILER_KEY=
 WORKDIR /src
 
 COPY teryaq_app/pubspec.yaml teryaq_app/pubspec.lock maps/
@@ -25,7 +27,7 @@ COPY teryaq-bank/apps/mobile/ bank/
 COPY teryaq-market/apps/mobile/ market/
 
 # Each app talks to its public API address.
-RUN cd maps && flutter build web --release --dart-define=API_URL=https://maps-api.${DOMAIN} --output /out/maps
+RUN cd maps && flutter build web --release --dart-define=API_URL=https://maps-api.${DOMAIN} --dart-define=MAPTILER_KEY=${MAPTILER_KEY} --output /out/maps
 RUN cd bank && flutter build web --release --dart-define=API_URL=https://bank-api.${DOMAIN}/api/v1 --dart-define=DEMO=true --output /out/bank
 RUN cd market && flutter build web --release --dart-define=API_URL=https://market-api.${DOMAIN}/api/v1 --dart-define=WEB_URL=https://market.${DOMAIN} --output /out/market
 # A build that "succeeds" without its fonts shows no icons: fail loudly instead.
