@@ -5,14 +5,9 @@
 # Only Caddy publishes ports; everything else talks on the internal network.
 name: teryaq-demo
 
-x-laravel: &laravel
-  restart: unless-stopped
-  build: &laravel-build
-    context: ..
-    dockerfile: deploy/docker/laravel.Dockerfile
-  logging: &logging
-    driver: json-file
-    options: { max-size: "10m", max-file: "3" }
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
 
 x-pg-health: &pg-health
   interval: 5s
@@ -44,11 +39,12 @@ services:
     logging: *logging
 
   # ---------------------------------------------------------- Teryaq Maps API
+  # Django since 2026-12-23 (teryaq_api_django); same API, same database.
   maps-api: &maps
-    <<: *laravel
+    restart: unless-stopped
+    logging: *logging
     build:
-      <<: *laravel-build
-      args: { APP_DIR: teryaq_api }
+      context: ../teryaq_api_django
     image: teryaq/maps-api
     environment: &maps-env
       ROLE: web
@@ -63,15 +59,16 @@ services:
       DB_DATABASE: teryaq
       DB_USERNAME: teryaq
       DB_PASSWORD: ${MAPS_DB_PASSWORD}
-      CACHE_STORE: database
-      SESSION_DRIVER: database
       SESSION_SECURE_COOKIE: "true"
-      QUEUE_CONNECTION: database
       TERYAQ_BANK_URL: http://bank-api
       TERYAQ_BANK_API_KEY: ${TAXI_BANK_KEY}
       TERYAQ_BANK_WEBHOOK_SECRET: ${TAXI_BANK_WEBHOOK_SECRET}
-      DEMO_SEED_CMD: php artisan teryaq:demo && php artisan teryaq:transit-demo
-    volumes: [maps_storage:/app/storage/app]
+      DEMO_SEED_CMD: python manage.py teryaq_demo && python manage.py transit_demo
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/up', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
     depends_on:
       maps-db: { condition: service_healthy }
 
@@ -80,8 +77,8 @@ services:
     environment:
       <<: *maps-env
       ROLE: worker
-    # The scheduler, plus the demo buses moving on the map.
-    command: ["sh", "-c", "php artisan teryaq:transit-simulate & php artisan schedule:work"]
+    # The demo buses moving on the map (Laravel's scheduler had no jobs).
+    command: ["python", "manage.py", "transit_simulate"]
     healthcheck: { disable: true }
 
   maps-db:

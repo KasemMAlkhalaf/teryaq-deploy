@@ -16,7 +16,7 @@ echo "$(date) reset: market"
 dc exec -T market-api python manage.py demo_reset
 
 echo "$(date) reset: maps"
-dc exec -T maps-api sh -c 'php artisan migrate:fresh --force && php artisan teryaq:demo && php artisan teryaq:transit-demo'
+dc exec -T maps-api python manage.py demo_reset
 
 # Workers hold ids from the old data (the moving demo buses): restart them.
 dc restart maps-worker market-worker bank-worker
